@@ -1,0 +1,36 @@
+name: QCYControl
+options:
+  deploymentTarget:
+    iOS: '18.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+targets:
+  QCYControl:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    info:
+      path: App/Info.plist
+      properties:
+        NSBluetoothAlwaysUsageDescription: Controle dos modos de ruido do seu fone QCY.
+        UILaunchScreen: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vitinhoc1.qcycontrol
+    dependencies:
+      - target: QCYControls
+  QCYControls:
+    type: app-extension
+    platform: iOS
+    sources: [Controls, Shared]
+    info:
+      path: Controls/Info.plist
+      properties:
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSBluetoothAlwaysUsageDescription: Controle Bluetooth do fone QCY.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vitinhoc1.qcycontrol.controls
+        SKIP_INSTALL: YES
