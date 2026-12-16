@@ -11,11 +11,11 @@ struct TransparencyControl: ControlWidget {
 }
 struct ANCControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.vitinhoc1.qcycontrol.anc") { ControlWidgetButton(action: ANCIntent()) { Label("ANC", systemImage: "headphones") } }.displayName("QCY ANC")
+        StaticControlConfiguration(kind: "com.vitinhoc1.qcycontrol.anc") { ControlWidgetButton(action: ANCIntent()) { Label("ANC", systemImage: "waveform.circle.fill") } }.displayName("QCY ANC")
     }
 }
 struct NormalControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.vitinhoc1.qcycontrol.normal") { ControlWidgetButton(action: NormalIntent()) { Label("Normal", systemImage: "waveform") } }.displayName("QCY Normal")
+        StaticControlConfiguration(kind: "com.vitinhoc1.qcycontrol.normal") { ControlWidgetButton(action: NormalIntent()) { Label("Normal", systemImage: "headphones") } }.displayName("QCY Normal")
     }
 }
