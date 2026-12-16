@@ -1,4 +1,4 @@
-name: Build QCY Control
+name: Build QCY Control IPA
 
 on:
   push:
@@ -31,8 +31,14 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build
 
-      - name: Upload artifact
+      - name: Create IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Debug-iphoneos/QCYControl.app Payload/
+          zip -qry QCYControl.ipa Payload
+
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: QCYControl
-          path: build/Build/Products/Debug-iphoneos/QCYControl.app
+          name: QCYControl-IPA
+          path: QCYControl.ipa
