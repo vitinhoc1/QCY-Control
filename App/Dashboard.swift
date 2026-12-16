@@ -178,7 +178,7 @@ struct ContentView: View {
                     .scaleEffect(0.81 + CGFloat(index) * 0.16)
                     .rotationEffect(.degrees(-13))
             }
-            Image("MeloBuds").resizable().scaledToFit()
+            BudsArtwork().frame(maxWidth: 218, maxHeight: 145)
                 .shadow(color: .black.opacity(dark ? 0.48 : 0.2), radius: 18, y: 14)
                 .scaleEffect(busy && !reduceMotion ? 0.94 : 1)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: busy)

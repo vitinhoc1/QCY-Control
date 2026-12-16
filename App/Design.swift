@@ -99,7 +99,7 @@ struct GesturePage: View {
                 tapped = title
                 send(mode.wrappedValue)
             } label: {
-                Image("MeloBuds").resizable().scaledToFit().frame(height: 132)
+                BudsArtwork().frame(height: 132)
                     .frame(width: 99, alignment: leading ? .leading : .trailing).clipped()
                     .overlay {
                         Image(systemName: "hand.tap.fill").padding(8).background(.ultraThinMaterial, in: Circle())
@@ -119,4 +119,18 @@ extension Color {
             ? UIColor(red: 0.24, green: 0.94, blue: 0.68, alpha: 1)
             : UIColor(red: 0, green: 0.42, blue: 0.29, alpha: 1)
     })
+}
+
+struct BudsArtwork: View {
+    private static let image: UIImage? = {
+        guard let file = Bundle.main.url(forResource: "MeloBuds", withExtension: "png") else { return nil }
+        return UIImage(contentsOfFile: file.path)
+    }()
+    var body: some View {
+        if let image = Self.image {
+            Image(uiImage: image).resizable().scaledToFit()
+        } else {
+            Image(systemName: "headphones").resizable().scaledToFit().foregroundStyle(.secondary)
+        }
+    }
 }

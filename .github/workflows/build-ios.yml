@@ -47,26 +47,30 @@ jobs:
 
       - name: Review iPhone layouts
         if: github.event_name == 'pull_request'
-        timeout-minutes: 12
+        timeout-minutes: 18
         run: |
+          mkdir -p Layouts
+          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]][-1])')
+          id=$(xcrun simctl create Review com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max "$runtime")
+          xcrun simctl boot "$id"
+          cp Tests/LayoutReview.swift App/
+          sed -i '' 's/WindowGroup { ContentView() }/WindowGroup { LayoutReview() }/' App/App.swift
+          xcodegen generate
           xcodebuild -quiet -project QCYControl.xcodeproj -scheme QCYControl \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build
-          mkdir -p Layouts
           app=sim/Build/Products/Debug-iphonesimulator/QCYControl.app
-          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]][-1])')
-          for spec in "iPhone-13-mini dark large" "iPhone-16 light large" "iPhone-16-Pro-Max dark accessibility-large"; do
-            read -r model theme size <<< "$spec"
-            id=$(xcrun simctl create "$model" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
-            xcrun simctl bootstatus "$id" -b
-            xcrun simctl ui "$id" appearance "$theme"
-            xcrun simctl ui "$id" content_size "$size"
-            xcrun simctl install "$id" "$app"
-            xcrun simctl launch "$id" com.vitinhoc1.qcycontrol
-            sleep 5
-            xcrun simctl io "$id" screenshot "Layouts/$model.png"
-            xcrun simctl terminate "$id" com.vitinhoc1.qcycontrol
-            xcrun simctl shutdown "$id"
+          xcrun simctl bootstatus "$id"
+          xcrun simctl install "$id" "$app"
+          bundle=com.vitinhoc1.qcycontrol
+          xcrun simctl launch "$id" "$bundle"
+          data=$(xcrun simctl get_app_container "$id" "$bundle" data)
+          for _ in {1..100}; do
+            if test -s "$data/Documents/max.png"; then break; fi
+            sleep 2
+          done
+          for size in mini standard max; do
+            cp "$data/Documents/$size.png" Layouts/
           done
 
       - uses: actions/upload-artifact@v4
