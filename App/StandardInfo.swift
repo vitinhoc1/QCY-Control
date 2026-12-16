@@ -15,7 +15,7 @@ enum Part: String, CaseIterable {
 }
 
 // Consulta opcional dos serviços SIG. Nunca usa a sessão A002 nem escreve no fone.
-@MainActor final class StandardInfo: NSObject, ObservableObject, CBCentralManagerDelegate, CBPeripheralDelegate {
+@MainActor final class StandardInfo: NSObject, ObservableObject, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
     @Published private(set) var device: UUID?
     @Published private(set) var firmware: String?
     @Published private(set) var levels: [Part: Int] = [:]

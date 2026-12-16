@@ -187,6 +187,7 @@ struct ContentView: View {
         .padding(.vertical, 6).accessibilityHidden(true)
     }
 
+    @ViewBuilder
     private var selector: some View {
         if type.isAccessibilitySize || type >= .xxLarge {
             ScrollView(.horizontal) { choices.fixedSize(horizontal: true, vertical: false) }
