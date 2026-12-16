@@ -1,6 +1,19 @@
 import SwiftUI
 import AppIntents
+import UIKit
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        if options?[.bluetoothCentrals] != nil {
+            Bluetooth.shared.prepare()
+        }
+        return true
+    }
+}
+
 @main struct QCYControlApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     var body: some Scene { WindowGroup { ContentView() } }
 }
 struct ContentView: View {
@@ -19,7 +32,7 @@ struct ContentView: View {
                 } } label: { Text(mode.title).frame(maxWidth: .infinity).padding(10) }.buttonStyle(.borderedProminent).disabled(busy)
             }
             Text(status).font(.footnote).multilineTextAlignment(.center)
-            Text("ANC e Normal ainda não validados no aparelho.").font(.caption).foregroundStyle(.secondary)
+            Text("Confirme o modo de áudio no fone.").font(.caption).foregroundStyle(.secondary)
         }.padding(28)
     }
 }
