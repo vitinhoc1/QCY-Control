@@ -4,6 +4,8 @@ options:
     iOS: '18.0'
 settings:
   base:
+    MARKETING_VERSION: '1.0.1'
+    CURRENT_PROJECT_VERSION: '2'
     SWIFT_VERSION: '5.0'
 targets:
   QCYControl:
@@ -13,6 +15,8 @@ targets:
     info:
       path: App/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSBluetoothAlwaysUsageDescription: Controle dos modos de ruido do seu fone QCY.
         UILaunchScreen: {}
     settings:
@@ -27,6 +31,8 @@ targets:
     info:
       path: Controls/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSBluetoothAlwaysUsageDescription: Controle Bluetooth do fone QCY.
