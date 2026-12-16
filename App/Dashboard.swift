@@ -9,6 +9,7 @@ struct LinkSnapshot {
     var scanning = false
     var notifying: Bool?
     var name: String?
+    var deviceID: UUID?
     var savedID: UUID?
 
     var label: String {
@@ -69,80 +70,104 @@ struct ContentView: View {
     @Namespace private var selection
 
     private var dark: Bool { colors == .dark }
-    private var accent: Color { dark ? Color(red: 0.54, green: 0.83, blue: 1) : Color(red: 0.04, green: 0.33, blue: 0.72) }
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var tab = Page.home
+    @StateObject private var info = StandardInfo()
+    @StateObject private var sound = SoundPlayer()
+    @State private var diagnostics = false
+    private var accent: Color { .emerald }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    header
-                    artwork
-                    VStack(spacing: 12) {
-                        Text("Controle de ruído").font(.headline)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        selector
-                        status
+                VStack(spacing: 20) {
+                    HStack {
+                        Text(tab == .home ? "MeloBuds N65" : tab.rawValue)
+                            .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button { diagnostics = true } label: {
+                            Image(systemName: "waveform.path.ecg").frame(width: 44, height: 44).panel(22)
+                        }.accessibilityLabel("Diagnóstico Bluetooth")
                     }
-                    NavigationLink {
-                        Diagnostics(link: link, request: request, failure: failure, busy: busy)
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "waveform.path.ecg").foregroundStyle(accent)
-                            Text("Diagnóstico Bluetooth").font(.subheadline.weight(.medium))
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
-                        }
-                        .padding(18).panel(22)
-                    }.buttonStyle(.plain)
+                    switch tab {
+                    case .home: home
+                    case .audio:
+                        AudioPage(player: sound)
+                        noisePanel
+                        Notice("Intensidade de ANC e transparência", "O controle contínuo depende de comandos ainda não validados para o N65.")
+                    case .gestures:
+                        GesturePage(send: send, busy: busy)
+                        status
+                    case .settings:
+                        Preferences(appearance: $appearance, haptics: $haptics,
+                                    link: link, info: info, diagnostics: $diagnostics)
+                    }
                 }
-                .frame(maxWidth: 520)
-                .padding(.horizontal, 20).padding(.vertical, 16)
+                .frame(maxWidth: 540).padding(.horizontal, 18).padding(.vertical, 14)
                 .frame(maxWidth: .infinity)
             }
+            .id(tab)
             .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom) {
+                Dock(tab: $tab, haptics: haptics).padding(.horizontal, 14).padding(.vertical, 6)
+            }
             .background {
                 ZStack {
                     Color(uiColor: .systemGroupedBackground)
-                    RadialGradient(colors: [accent.opacity(dark ? 0.34 : 0.18), .clear],
-                                   center: UnitPoint(x: 0.5, y: 0.34), startRadius: 0, endRadius: 340)
+                    RadialGradient(colors: [accent.opacity(dark ? 0.22 : 0.15), .clear],
+                                   center: UnitPoint(x: 0.5, y: 0.24), startRadius: 0, endRadius: 320)
                 }.ignoresSafeArea()
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("QCY Control").font(.headline)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        Preferences(appearance: $appearance, haptics: $haptics)
-                    } label: {
-                        Label("Configurações", systemImage: "gearshape")
-                    }
-                }
+            .navigationDestination(isPresented: $diagnostics) {
+                Diagnostics(link: link, request: request, failure: failure, busy: busy)
             }
+            .toolbar(.hidden, for: .navigationBar)
         }
+        .tint(accent)
         .preferredColorScheme(appearance.scheme)
         .task(id: scene) {
-            guard scene == .active else { return }
+            guard scene == .active else {
+                info.reset()
+                if scene == .background { sound.stop() }
+                return
+            }
             Bluetooth.shared.prepare()
             while !Task.isCancelled {
                 link = Bluetooth.shared.dashboard
+                if info.device != nil && info.device != link.deviceID { info.reset() }
                 do { try await Task.sleep(for: .seconds(2)) } catch { return }
             }
         }
         .sensoryFeedback(.selection, trigger: taps)
     }
 
-    private var header: some View {
-        VStack(spacing: 10) {
-            Text("MeloBuds N65").font(.largeTitle.bold()).multilineTextAlignment(.center)
+    private var home: some View {
+        Group {
             HStack(spacing: 7) {
-                Circle().fill(link.connected ? Color.green : Color.secondary).frame(width: 8, height: 8)
+                Circle().fill(link.connected ? accent : Color.secondary).frame(width: 8, height: 8)
                 Text(link.label).font(.subheadline.weight(.medium))
             }
-            .padding(.horizontal, 14).padding(.vertical, 7).panel(24)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Bluetooth LE, \(link.label)")
+            artwork
+            BatteryPanel(info: info, device: link.deviceID)
+            noisePanel
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: type.isAccessibilitySize ? 260 : 134), spacing: 12)], spacing: 12) {
+                Feature(title: "Áudio espacial", icon: "headphones.circle", detail: "Sem integração")
+                Button { tab = .audio } label: {
+                    Feature(title: "Equalizador", icon: "slider.vertical.3", detail: "Player local", active: true)
+                }.buttonStyle(.plain)
+                Feature(title: "Modo gamer", icon: "gamecontroller", detail: "Sem integração")
+                Feature(title: "Multiponto", icon: "link", detail: "Sem integração")
+            }
+        }
+    }
+
+    private var noisePanel: some View {
+        VStack(spacing: 10) {
+            Text("Controle de ruído").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+            selector
+            status
         }
     }
 
@@ -158,13 +183,21 @@ struct ContentView: View {
                 .scaleEffect(busy && !reduceMotion ? 0.94 : 1)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: busy)
         }
-        .aspectRatio(1.55, contentMode: .fit).frame(maxWidth: 324)
-        .padding(.vertical, 14).accessibilityHidden(true)
+        .aspectRatio(1.55, contentMode: .fit).frame(maxWidth: 238)
+        .padding(.vertical, 6).accessibilityHidden(true)
     }
 
     private var selector: some View {
+        if type.isAccessibilitySize || type >= .xxLarge {
+            ScrollView(.horizontal) { choices.fixedSize(horizontal: true, vertical: false) }
+        } else {
+            choices
+        }
+    }
+
+    private var choices: some View {
         HStack(spacing: 4) {
-            ForEach(NoiseMode.allCases) { mode in
+            ForEach([NoiseMode.anc, .normal, .transparency]) { mode in
                 let selected = request == mode && failure == nil
                 Button {
                     send(mode)
@@ -176,9 +209,9 @@ struct ContentView: View {
                             Image(systemName: mode.symbol).font(.system(size: 24, weight: .medium)).frame(height: 28)
                         }
                         Text(mode.title).font(.footnote.weight(.semibold))
-                            .lineLimit(1).minimumScaleFactor(0.68)
+                            .lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.center)
                     }
-                    .frame(maxWidth: .infinity).padding(.vertical, 17)
+                    .frame(minWidth: type.isAccessibilitySize ? 200 : 64, maxWidth: .infinity).padding(.vertical, 16)
                     .foregroundStyle(selected ? accent : Color.primary)
                     .background {
                         if selected {
@@ -194,7 +227,6 @@ struct ContentView: View {
                 .accessibilityValue(selected ? "Solicitado" : "")
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .disabled(busy).padding(6).panel(27)
         .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: request)
     }

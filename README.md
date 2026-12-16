@@ -1,4 +1,4 @@
-# QCY Control 1.3 para iOS 18+
+# QCY Control 2.0 para iOS 18+
 
 Controle Transparência, ANC e Normal no QCY MeloBuds N65 pelo app, Central de Controle, Atalhos ou Siri.
 
@@ -24,3 +24,12 @@ O GitHub Actions gera o artefato QCYControl-IPA em cada envio à main ou execuç
 ## Referências da Apple
 
 [Modos de execução](https://developer.apple.com/documentation/appintents/appintent/supportedmodes) · [Processos permitidos](https://developer.apple.com/documentation/appintents/appintent/allowedexecutiontargets) · [WidgetKit](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities) · [Busca em segundo plano](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals%28withservices:options:%29) · [Restauração](https://developer.apple.com/documentation/corebluetooth/cbcentralmanagerdelegate/centralmanager%28_:willrestorestate:%29) · [Escrita GATT](https://developer.apple.com/documentation/corebluetooth/cbperipheral/writevalue%28_:for:type:%29)
+
+## Interface 2.0
+
+A barra inferior dá acesso a Início, Áudio, Gestos e Ajustes. O tema segue o iPhone ou a escolha em Ajustes. O botão de diagnóstico mostra a sessão BLE de controle e o último envio desta tela. O destaque do modo representa o pedido local, sem inferir o estado acústico.
+
+- A consulta manual de bateria e firmware é independente do envio dos comandos. Lê somente os serviços Bluetooth SIG 180F e 180A do dispositivo conectado. Para separar as peças, exige identificação explícita no descritor 2901 do nível 2A19. Um traço significa ausência de leitura válida. O raio depende do estado de carga 2A1A. Não há garantia de que o N65 exponha esses serviços. Os dados são descartados ao sair da sessão.
+- O equalizador de cinco bandas processa arquivos locais mono ou estéreo a partir de 32 kHz pelo AVAudioUnitEQ. Os perfis permanecem no iPhone. A reprodução para ao entrar em segundo plano. O DSP interno do fone e o áudio de outros apps não são modificados.
+- Em Gestos, cada imagem funciona como atalho de toque configurável para um dos três comandos reais. O mapeamento não altera os sensores físicos.
+- Sem protocolo validado para intensidade, áudio espacial, modo gamer, multiponto, localização, teste de encaixe e movimentos da cabeça, o app informa os limites e não envia pacotes experimentais.

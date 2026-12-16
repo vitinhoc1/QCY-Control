@@ -44,3 +44,33 @@ jobs:
         with:
           name: QCYControl-IPA
           path: QCYControl.ipa
+
+      - name: Review iPhone layouts
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 12
+        run: |
+          xcodebuild -quiet -project QCYControl.xcodeproj -scheme QCYControl \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath sim CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Layouts
+          app=sim/Build/Products/Debug-iphonesimulator/QCYControl.app
+          runtime=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; print([r["identifier"] for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]][-1])')
+          for spec in "iPhone-13-mini dark large" "iPhone-16 light large" "iPhone-16-Pro-Max dark accessibility-large"; do
+            read -r model theme size <<< "$spec"
+            id=$(xcrun simctl create "$model" "com.apple.CoreSimulator.SimDeviceType.$model" "$runtime")
+            xcrun simctl bootstatus "$id" -b
+            xcrun simctl ui "$id" appearance "$theme"
+            xcrun simctl ui "$id" content_size "$size"
+            xcrun simctl install "$id" "$app"
+            xcrun simctl launch "$id" com.vitinhoc1.qcycontrol
+            sleep 5
+            xcrun simctl io "$id" screenshot "Layouts/$model.png"
+            xcrun simctl terminate "$id" com.vitinhoc1.qcycontrol
+            xcrun simctl shutdown "$id"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request' && always()
+        with:
+          name: iPhone-layouts
+          path: Layouts

@@ -301,6 +301,7 @@ extension Bluetooth {
         result.connecting = peripheral?.state == .connecting
         result.local = local
         result.name = device?.name
+        result.deviceID = device?.identifier
         result.notifying = local ? target?.isNotifying : nil
         return result
     }

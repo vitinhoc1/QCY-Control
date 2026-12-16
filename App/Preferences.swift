@@ -1,30 +1,5 @@
 import SwiftUI
 
-struct Preferences: View {
-    @Binding var appearance: Appearance
-    @Binding var haptics: Bool
-
-    var body: some View {
-        Form {
-            Section("Interface") {
-                Picker("Aparência", selection: $appearance) {
-                    ForEach(Appearance.allCases, id: \.rawValue) { option in
-                        Text(option.rawValue).tag(option)
-                    }
-                }
-                .pickerStyle(.segmented)
-                Toggle(isOn: $haptics) {
-                    Label("Resposta tátil", systemImage: "hand.tap")
-                }
-            }
-            Section("Sobre") {
-                LabeledContent("Fone", value: "QCY MeloBuds N65")
-                LabeledContent("Versão", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
-            }
-        }.navigationTitle("Configurações")
-    }
-}
-
 struct Diagnostics: View {
     let link: LinkSnapshot
     let request: NoiseMode?
@@ -66,5 +41,40 @@ struct Diagnostics: View {
         }
         .navigationTitle("Diagnóstico Bluetooth")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct Preferences: View {
+    @Binding var appearance: Appearance
+    @Binding var haptics: Bool
+    let link: LinkSnapshot
+    @ObservedObject var info: StandardInfo
+    @Binding var diagnostics: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            LabeledContent("Fone", value: link.name ?? "QCY MeloBuds N65")
+            LabeledContent("Conexão", value: link.label)
+            LabeledContent("Firmware", value: info.firmware ?? "Sem leitura")
+            if let id = link.deviceID {
+                Button(info.reading ? "Consultando…" : "Consultar firmware e bateria") { info.read(id) }
+                    .disabled(info.reading)
+            }
+            Button("Diagnóstico Bluetooth", systemImage: "waveform.path.ecg") { diagnostics = true }
+        }.padding(18).panel(24)
+        VStack(alignment: .leading, spacing: 14) {
+            Picker("Aparência", selection: $appearance) {
+                ForEach(Appearance.allCases, id: \.rawValue) { Text($0.rawValue).tag($0) }
+            }
+            Toggle("Resposta tátil", isOn: $haptics)
+            LabeledContent("QCY Control", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—")
+        }.padding(18).panel(24)
+        Notice("Central de Controle", "Mantenha o dedo em uma área vazia da Central, toque em Adicionar um Controle e procure QCY. Adicione cada modo e arraste a alça para mudar o tamanho quando disponível.")
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Atalhos e Siri").font(.headline)
+            Text("Crie um atalho, procure QCY Control nas ações e escolha o modo de ruído. Para usar a Siri, diga “Ativar ANC no QCY Control”.")
+            Link("Abrir Atalhos", destination: URL(string: "shortcuts://")!)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(18).panel(24)
+        Notice("Recursos sem integração", "Localização dos fones, teste de encaixe, multiponto, modo gamer e áudio espacial dependem de suporte específico do N65. O app ainda não controla esses recursos.")
     }
 }
