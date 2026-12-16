@@ -283,3 +283,26 @@ struct BLEError: LocalizedError { let message: String; var errorDescription: Str
         else { log.debug("Notificação \(c.uuid.uuidString, privacy: .public): \(c.value?.count ?? 0) bytes") }
     }
 }
+
+#if !QCY_WIDGET
+// Somente leitura para a interface. Não inicia buscas nem troca o delegate.
+extension Bluetooth {
+    var dashboard: LinkSnapshot {
+        guard let central else { return LinkSnapshot() }
+        var result = LinkSnapshot()
+        result.radio = central.state
+        result.scanning = central.isScanning
+        result.savedID = savedID
+        guard central.state == .poweredOn else { return result }
+        let local = peripheral?.state == .connected
+        let device = local ? peripheral : central.retrieveConnectedPeripherals(withServices: [service])
+            .first { $0.identifier == savedID || $0.name?.lowercased().contains("n65") == true }
+        result.connected = device != nil
+        result.connecting = peripheral?.state == .connecting
+        result.local = local
+        result.name = device?.name
+        result.notifying = local ? target?.isNotifying : nil
+        return result
+    }
+}
+#endif
